@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grail Vault</title>
+<meta name="claude:search" content="A pretend-money card pack opening simulator. Open five price tiers of packs, pull real PokÃ©mon card names with approximate market prices, sell or keep them, and edit the pull rates and prices. Dark card-shop style, like a pack rip game.">
+<style>
+:root{box-sizing:border-box;--bg:#0f0c1b;--card:#1c1830;--ink:#f1eefc;--mut:#a39dbd;--acc:#9b7bff;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0c1b;--card:#1c1830;--ink:#f1eefc;--mut:#a39dbd;--acc:#9b7bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f0c1b;--card:#1c1830;--ink:#f1eefc;--mut:#a39dbd;--acc:#9b7bff;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}h1{margin:0;font-size:22px}h2{font-size:16px;margin:18px 0 8px}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+button{font:inherit;border:0;border-radius:10px;padding:9px 13px;background:var(--acc);color:var(--bg);font-weight:700}
+button:disabled{opacity:.4}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.box{background:var(--card);border-radius:14px;padding:12px;border:2px solid transparent;display:flex;flex-direction:column;gap:6px}
+.box small{color:var(--mut)}
+.t0{border-color:#8a8a99}.t1{border-color:#3b9ef5}.t2{border-color:#b45cf0}.t3{border-color:#f29b25}.t4{border-color:#e8375f;box-shadow:0 0 18px #e8375f88}
+#reveal{min-height:170px;margin-top:12px;text-align:center;justify-content:center}
+#reveal b{font-size:20px}
+input{font:inherit;width:90px;background:var(--bg);color:var(--ink);border:1px solid var(--mut);border-radius:8px;padding:5px}
+details{background:var(--card);border-radius:14px;padding:12px;margin-top:12px}summary{font-weight:700}
+label{display:flex;justify-content:space-between;gap:8px;margin:6px 0;align-items:center}
+.pill{background:var(--card);border-radius:99px;padding:5px 6px 5px 14px;display:flex;gap:10px;align-items:center}
+.stage{display:flex;align-items:center;justify-content:space-between;touch-action:pan-y;margin:18px 0 8px}
+.stage>button{background:var(--card);color:var(--ink)}
+.pack{--c:#3b9ef5;width:190px;height:290px;border-radius:8px;background:linear-gradient(160deg,#17132a 55%,var(--c));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-around;font-weight:900;font-size:26px;text-align:center;box-shadow:0 0 40px var(--c);border-block:9px dotted #ccc8;animation:float 3s ease-in-out infinite;position:relative;overflow:hidden;user-select:none}
+.pack i{font-style:normal;font-size:70px}
+.pack:after{content:"";position:absolute;inset:-50%;background:linear-gradient(110deg,transparent 45%,#fff6 50%,transparent 55%);animation:shine 3s infinite}
+@keyframes float{50%{transform:translateY(-10px) rotate(1deg)}}
+@keyframes shine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+.mid{text-align:center}.mid input{width:100%}
+.buy{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:12px}.buy button{padding:15px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;background:none;color:var(--mut)}nav button.on{color:var(--acc)}
+main{padding-bottom:70px}[hidden]{display:none!important}
+#ov{position:fixed;inset:0;z-index:9;background:#0b0814f5;color:#fff;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;padding:30px 16px;text-align:center}
+#ov .box{color:var(--ink)}
+.swipe{touch-action:none;cursor:grab}
+.tear{animation:tear .5s forwards}@keyframes tear{40%{transform:scale(1.12) rotate(-4deg)}to{transform:translateY(120px) scale(.2);opacity:0}}
+.orb{width:220px;height:220px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:900;border:10px dashed #fff9;background:var(--c);box-shadow:0 0 70px var(--c)}
+.orb.go{animation:rot 1s linear infinite}.orb.go span{animation:rot 1s linear infinite reverse}
+@keyframes rot{to{transform:rotate(360deg)}}
+.flip{animation:flip .7s}@keyframes flip{from{transform:rotateY(90deg) scale(.5)}60%{transform:rotateY(-12deg) scale(1.1)}}
+.big{width:230px;min-height:300px;justify-content:center;align-items:center;font-size:22px;border-width:6px}
+.spark{position:fixed;left:50%;top:45%;width:9px;height:9px;border-radius:50%;animation:spark 1s ease-out forwards;pointer-events:none}
+@keyframes spark{to{transform:translate(var(--x),var(--y));opacity:0}}
+.rip{position:relative;width:240px;height:350px;touch-action:none;cursor:grab;filter:drop-shadow(0 0 25px var(--c))}
+.rip .pack{position:absolute;inset:0;width:240px;height:350px;animation:none;box-shadow:none}
+.rip .lid{clip-path:inset(0 0 80% 0);z-index:2;transform-origin:right top}
+.rip .body{clip-path:inset(20% 0 0 0)}
+.cut{position:absolute;left:0;top:20%;height:4px;width:0;z-index:3;background:#fff;box-shadow:0 0 18px 6px #ffe98a}
+.beam{position:absolute;left:5%;right:5%;bottom:80%;height:220px;background:linear-gradient(transparent,#fff);clip-path:polygon(0 0,100% 0,80% 100%,20% 100%);opacity:0;transition:.3s}
+.open .lid{animation:fly .7s forwards}.open .beam{opacity:.9}.open .cut{display:none}.open .body{animation:drop .5s .6s forwards}
+@keyframes fly{to{transform:translate(160px,-260px) rotate(70deg);opacity:0}}
+@keyframes drop{to{transform:translateY(140px) scale(.6);opacity:0}}
+.reels{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;max-width:420px;perspective:900px}
+.c3{width:30%;min-height:150px;border-radius:12px;border:3px solid var(--c);background:linear-gradient(150deg,var(--c),#17132a 75%);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:6px;font-size:13px;box-shadow:0 0 14px var(--c)}
+.reels.one .c3{width:230px;min-height:320px;font-size:22px}.reels.two .c3{width:45%;min-height:210px;font-size:16px}
+.c3 em{font-style:normal;font-size:2.4em}
+.c3.land{animation:land .5s}@keyframes land{40%{transform:scale(1.18)}}
+.c3.hot{animation:land .5s,glow 1s infinite alternate}@keyframes glow{to{box-shadow:0 0 45px var(--c)}}
+.shake{animation:shake .5s}@keyframes shake{20%,60%{transform:translate(-9px,4px)}40%,80%{transform:translate(9px,-4px)}}
+.flash{position:fixed;inset:0;pointer-events:none;background:var(--c);animation:flash .7s forwards}@keyframes flash{from{opacity:.85}to{opacity:0}}
+.inside{position:absolute;left:30px;top:80px;width:180px;height:255px;border-radius:12px;border:6px solid #ffd75e;background:repeating-linear-gradient(45deg,#2b2150 0 12px,#3a2c6b 12px 24px);color:#ffd75e;display:grid;place-items:center;font-size:60px;transition:transform .2s}
+.rip .body{position:absolute;inset:0;z-index:1}
+.open .inside{z-index:4;transform:translateY(-35px) scale(1.12)!important;transition:transform .8s .3s}
+body{background:radial-gradient(circle at 50% 0,#6a3df055,transparent 60%) fixed,var(--bg)}
+button{box-shadow:inset 0 1px #fff5,inset 0 -3px #0003;transition:transform .1s}button:active{transform:scale(.95)}
+#buy{background:linear-gradient(100deg,#ffe29a,#ffb3ec,#b9b0ff);color:#27104d}
+.pack{border:0;border-radius:6px;width:200px;height:300px;color:#fff;letter-spacing:2px;text-shadow:0 2px 6px #000a;box-shadow:0 14px 30px #0008;
+background:linear-gradient(90deg,#0007,transparent 14%,#fff4 24%,transparent 38%,transparent 70%,#fff3 80%,#0008),radial-gradient(circle at 50% 56%,var(--c),transparent 62%),linear-gradient(165deg,#08060f 35%,var(--c) 130%);will-change:transform;
+--z:polygon(0 3%,5% 0,10% 3%,15% 0,20% 3%,25% 0,30% 3%,35% 0,40% 3%,45% 0,50% 3%,55% 0,60% 3%,65% 0,70% 3%,75% 0,80% 3%,85% 0,90% 3%,95% 0,100% 3%,100% 97%,95% 100%,90% 97%,85% 100%,80% 97%,75% 100%,70% 97%,65% 100%,60% 97%,55% 100%,50% 97%,45% 100%,40% 97%,35% 100%,30% 97%,25% 100%,20% 97%,15% 100%,10% 97%,5% 100%,0 97%);clip-path:var(--z)}
+.pack span{font-size:34px;line-height:1;margin-top:14px}
+.pack i{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;font-size:56px;background:conic-gradient(#fff,var(--c),#ffe29a,var(--c),#fff);border:6px double #fff}
+.pack small{background:#000a;padding:4px 12px;border-radius:99px;font-size:13px}
+#pk{animation:slide .3s}@keyframes slide{from{opacity:0;transform:scale(.85)}}
+.rip{filter:none}.rip .pack{height:350px;width:240px}.inside{transition:none}
+.c3{position:relative;overflow:hidden;border:5px solid var(--c);background:linear-gradient(160deg,#2c2350,#0e0a1c);box-shadow:0 8px 20px #0009;will-change:transform;justify-content:space-between;gap:2px;aspect-ratio:5/7;min-height:0!important}
+.c3.hot{animation:land .5s;box-shadow:0 0 30px var(--c)}
+.art{width:100%;flex:1;border-radius:6px;display:grid;place-items:center;font-size:2.6em;border:2px solid #fff6;background:conic-gradient(from 40deg,var(--c),#17132a,#fff8,var(--c),#17132a,var(--c))}
+.c3.land.t2:after,.c3.hot:after{content:"";position:absolute;inset:-60%;background:linear-gradient(115deg,transparent 40%,#7ff4 46%,#fff7 50%,#f7f4 54%,transparent 60%);animation:shine 2.2s infinite;pointer-events:none}
+.c3 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.c3 .tag{position:relative;z-index:1;margin-top:auto;background:#000c;border-radius:6px;padding:2px 8px}
+#ov{background:radial-gradient(circle at 50% 45%,#35206e,#07050f 70%)}
+.rip .lid,.rip .body{position:absolute;inset:0}
+nav button:before{content:attr(data-icon);display:block;font-size:22px}
+.mode{text-align:left;width:100%;padding:18px;margin-bottom:10px;font-size:18px;background:linear-gradient(110deg,#6a3df0,#d12f7a);color:#fff}
+.mode.b{background:linear-gradient(110deg,#0f7bd8,#12a67c)}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px}.duel .c3{width:100%;font-size:13px}
+#sh{position:fixed;inset:0;z-index:8;background:#05030cb0;display:flex;align-items:flex-end}
+.sheet{width:100%;max-width:640px;margin:auto;margin-bottom:0;background:#171329;border-radius:28px 28px 0 0;border-top:2px solid #8f7cf0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:90%;overflow:auto;animation:up .35s cubic-bezier(.2,1.2,.4,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.seg{display:grid;grid-template-columns:repeat(5,1fr);background:#0d0a19;border:1px solid #fff4;border-radius:99px;padding:4px;margin:8px 0}
+.seg button{background:none;box-shadow:none;color:var(--mut);padding:12px 0;border-radius:99px;font-size:14px}
+.seg button.on{background:#fff;color:#27104d;box-shadow:0 0 22px #b88cff}
+.bar{height:30px;border-radius:99px;background:#ffffff12;overflow:hidden;margin:4px 0 14px}
+.bar div{height:100%;min-width:12px;border-radius:99px;background:var(--c);position:relative;overflow:hidden;box-shadow:0 0 16px var(--c);animation:grow .6s;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}}
+.bar div:after,#buy:after,.go:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#fff9 50%,transparent 70%);animation:sweep 1.8s infinite}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#buy,.go{position:relative;overflow:hidden}.go{width:100%;padding:16px;margin-top:12px;border-radius:99px;font-size:18px;background:linear-gradient(100deg,#ffe29a,#fff3c4,#f08cff,#8fa8ff);color:#2b0d45}
+.star{position:fixed;bottom:-10px;width:5px;height:5px;border-radius:50%;background:#cbb8ff;box-shadow:0 0 8px #b88cff;pointer-events:none;animation:rise linear infinite;z-index:1}
+@keyframes rise{to{transform:translateY(-110vh);opacity:0}}
+.conf{position:fixed;top:-12px;width:8px;height:14px;pointer-events:none;animation:fall 2.2s ease-in forwards}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.ring{position:fixed;left:50%;top:45%;width:80px;height:80px;margin:-40px;border:6px solid var(--c);border-radius:50%;pointer-events:none;animation:ring .8s ease-out forwards}@keyframes ring{to{transform:scale(8);opacity:0}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.pad button{background:#ffffff14;color:var(--ink);font-size:24px;padding:14px}
+.amt{font-size:42px;font-weight:900;text-align:center;margin:8px}
+</style></head><body><main>
+<header><h1>Grail Vault</h1><div class="pill"><b id="bal"></b><button id="add">+</button></div></header>
+<section data-page="0">
+<div class="stage" id="stage"><button id="prev">â€¹</button><div id="pk"></div><button id="next">â€º</button></div>
+<div class="mid"><h2 id="pn"></h2><b id="qt"></b><input type="range" id="qty" min="1" max="10" value="1" aria-label="Packs to open"><div class="row"><span id="mm"></span><button id="quick"></button></div></div>
+<div class="buy"><button id="odds">See odds</button><button id="buy"></button></div>
+</section>
+<section data-page="1" hidden><div class="row"><h2 id="vh"></h2><button id="sellall">Sell all</button></div><div id="vault" class="grid"></div><h2 id="bh"></h2><div id="book" class="grid"></div></section>
+<section data-page="3" hidden><h2>Game modes</h2>
+<button class="mode" id="battle">âš”ï¸ Pack Battle<br><small>3 packs each vs the bot. Highest total takes every card.</small></button>
+<button class="mode b" id="hilo">ðŸ“ˆ Higher or Lower<br><small>Guess the price and build a streak for fake cash.</small></button></section>
+<section data-page="2" hidden><details><summary>Change pull rates</summary><select id="sel" style="font:inherit;margin-top:8px"></select><div id="rates"></div></details>
+<details><summary>Change card prices</summary><div id="prices"></div></details>
+<p style="color:var(--mut);font-size:13px">Fake money only. Prices are approximate US ungraded values gathered 22 December 2026, converted at Â£0.78 per $1; ones marked â€œest.â€ are rough guesses. Not affiliated with any card maker or pack site.</p>
+<details><summary>Add your own card photos</summary><p><select id="pc" style="max-width:100%;font:inherit"></select></p><input type="file" id="pf" accept="image/*" style="width:100%"><p id="pm"></p></details><button id="reset">Reset game</button>
+</section></main><nav><button data-tab="0" data-icon="ðŸŽ´" class="on">Packs</button><button data-tab="3" data-icon="ðŸŽ®">Play</button><button data-tab="1" data-icon="ðŸŽ’">Inventory</button><button data-tab="2" data-icon="âš™ï¸">Settings</button></nav><div id="ov" hidden></div><div id="sh" hidden></div><script>
+const T=['Common','Rare','Epic','Legendary','Grail'];
+// name, set, tier, price, estimated
+const C=[['Pikachu','Base Set 58',0,5,1],['Charmander','Base Set 46',0,6,1],['Bulbasaur','Base Set 44',0,5,1],['Squirtle','Base Set 63',0,5,1],['Eevee','Jungle 51',0,2,1],
+['Blastoise','Base Set 2',1,80,1],['Venusaur','Base Set 15',1,70,1],['Gengar','Fossil 5',1,50,1],['Gyarados','Base Set 6',1,30,1],['Alakazam','Base Set 1',1,30,1],['Snorlax','Jungle 11',1,25,1],
+['Glaceon ex','Prismatic Evolutions 150',2,194],['Pikachu ex','Surging Sparks 238',2,208],['Charizard ex','151 199',2,322],['Charizard','Base Set 4',2,377],
+['Giratina V alt art','Lost Origin 186',3,760],['Umbreon ex','Prismatic Evolutions 161',3,1012],['Rayquaza VMAX alt art','Evolving Skies 218',3,1069],['Umbreon VMAX alt art','Evolving Skies 215',3,2069],
+['Mew (R/RGB)','30th Celebration',4,3963],['Latias & Latios-GX alt art','Team Up',4,4141],['Lugia','Aquapolis 149',4,4500],['Gengar ex','FireRed & LeafGreen 108',4,5500],['Mewtwo â˜…','Holon Phantoms 103',4,9200]];
+[[0,'Base Set','Abra:43:3,Caterpie:45:2,Diglett:47:2,Doduo:48:2,Drowzee:49:2,Gastly:50:4,Koffing:51:3,Machop:52:2,Magnemite:53:2,Metapod:54:2,Nidoran â™‚:55:2,Onix:56:3,Pidgey:57:2,Poliwag:59:3,Ponyta:60:3,Rattata:61:2,Sandshrew:62:2,Starmie:64:3,Staryu:65:2,Tangela:66:2,Voltorb:67:2,Vulpix:68:5,Weedle:69:2,Beedrill:17:8,Dragonair:18:12,Dugtrio:19:5,Electabuzz:20:6,Electrode:21:5,Pidgeotto:22:5,Arcanine:23:12,Charmeleon:24:15,Dewgong:25:5,Dratini:26:8,Haunter:29:10,Ivysaur:30:12,Jynx:31:5,Kadabra:32:8,Magmar:36:5,Wartortle:42:14'],
+[1,'Base Set','Chansey:3:35,Clefairy:5:28,Hitmonchan:7:22,Machamp:8:18,Magneton:9:25,Mewtwo:10:55,Nidoking:11:35,Ninetales:12:38,Poliwrath:13:30,Raichu:14:60,Zapdos:16:55'],
+[1,'Jungle','Clefable:1:25,Flareon:3:55,Jolteon:4:55,Kangaskhan:5:22,Mr. Mime:6:18,Pinsir:9:18,Scyther:10:40,Vaporeon:12:60,Venomoth:13:16,Victreebel:14:18,Vileplume:15:22,Wigglytuff:16:25'],
+[1,'Fossil','Aerodactyl:1:40,Articuno:2:50,Ditto:3:40,Dragonite:4:65,Haunter:6:30,Hitmonlee:7:20,Hypno:8:16,Kabutops:9:30,Lapras:10:40,Magneton:11:16,Moltres:12:35,Muk:13:20,Raichu:14:35,Zapdos:15:40'],
+[2,'151','Blastoise ex:200:150,Venusaur ex:198:110,Alakazam ex:201:80,Zapdos ex:202:100,Mew ex:205:90'],
+[2,'Brilliant Stars','Charizard VSTAR:18:40,Charizard V alt art:154:300'],
+[2,'Evolving Skies','Leafeon VMAX alt art:205:450,Glaceon VMAX alt art:209:400,Sylveon VMAX alt art:212:450,Dragonite V alt art:192:350'],
+[2,'Darkness Ablaze','Charizard VMAX:20:80'],[2,'Lost Origin','Aerodactyl V alt art:180:200'],[2,'Prismatic Evolutions','Sylveon ex:156:400'],
+[3,'Fusion Strike','Gengar VMAX alt art:271:987,Mew VMAX alt art:269:600'],[3,'Silver Tempest','Lugia V alt art:186:600'],[3,'Neo Genesis','Lugia:9:900'],
+[4,'Neo Destiny','Shining Charizard:107:3999,Shining Tyranitar 1st Ed:113:4099'],[4,'Skyridge','Umbreon:H30:5000']
+].forEach(([t,set,l])=>l.split(',').forEach(x=>{const[n,no,v]=x.split(':');C.push([n,set+' '+no,t,+v,1])}));
+// Crown-pack-only Grails: graded PSA 10 copies (flag in slot 5)
+C.push(['Charizard PSA 10','Base Set 4',4,28750,0,1],['Treecko â˜… PSA 10','Team Rocket Returns',4,32790,0,1],['Latias & Latios-GX PSA 10','Team Up',4,15797,0,1],['Lugia ex PSA 10','Unseen Forces',4,14900,0,1]);
+// rarity depends on the card's value compared with the pack price
+const R=(i,k)=>S.prices[k]/P[i][1];
+const tier=(i,k)=>{const r=R(i,k);return r<.02||r>16?-1:r<.4?0:r<.9?1:r<2?2:r<5?3:4};
+const inPack=(i,k,t)=>tier(i,k)==t&&!(t==4&&(S.mode||[])[i]==3&&R(i,k)<8);
+const TR=c=>{const t=tier(cur,c);return t<0?C[c][2]:t};
+const P=[['Starter',6,[99,.89,.1,.008,.002]],['Bronze',25,[75,23.36,1.4,.2,.04]],['Silver',100,[25,63,10.2,1.5,.3]],['Gold',500,[0,35,50,12,3]],['Crown',2500,[0,0,30,40,30]]];
+const fresh=()=>({bal:3000,vault:[],rates:P.map(p=>p[2].slice()),prices:C.map(c=>c[3])});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem('gv'));if(s&&s.prices.length<=C.length){s.prices=C.map((c,i)=>s.prices[i]??c[3]);S=s}}catch(e){}
+const $=id=>document.getElementById(id),FX=.78,money=n=>'Â£'+(n*FX).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const save=()=>{try{localStorage.setItem('gv',JSON.stringify(S))}catch(e){}};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const avg=(t,i)=>{const a=S.prices.filter((v,k)=>inPack(i,k,t));return a.length?sum(a)/a.length:0};
+const MODES=['Normal','High','Max','Ultra','50/50'];
+const two=i=>{const q=Math.min(.95,Math.max(0,(P[i][1]*.9-avg(0,i))/(avg(4,i)-avg(0,i)||1)))*100;return[100-q,0,0,0,q]};
+function normal(i){
+ if((S.custom||[])[i]){const n=sum(S.rates[i]);return S.rates[i].map(v=>n?v/n*100:0)}
+ const w=[0,25,12,4,1],d=sum(w.map((x,t)=>x*(avg(t,i)-avg(0,i)))),k=Math.min(100/sum(w),Math.max(0,(P[i][1]*.9-avg(0,i))*100/(d||1)));
+ const o=w.map(x=>x*k);o[0]=100-sum(o);return o}
+const base=(i,t)=>normal(i)[t];
+function pct(i,t,m=(S.mode||[])[i]||0){
+ if(!m)return base(i,t);
+ if(m==4)return t==0||t==2?50:0;
+ return m==1?(base(i,t)+two(i)[t])/2:two(i)[t]}
+const price=i=>P[i][1];
+const ev=i=>sum(T.map((n,t)=>pct(i,t)/100*avg(t,i)));
+let cur=0,quick=false,PH={};
+try{PH=JSON.parse(localStorage.getItem('gvp'))||{}}catch(e){}
+function face(c){const n=C[c][0],t=TR(c);return PH[c]?`<img src="${PH[c]}" alt="${n}"><b class="tag">${money(S.prices[c])}</b>`:`<b>${n}</b><div class="art">â—†</div><small>${T[t]} Â· ${C[c][1]}</small><b>${money(S.prices[c])}</b>`}
+$('pc').innerHTML=C.map((c,i)=>`<option value="${i}">${c[0]} (${c[1]})</option>`).join('');
+$('pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const v=document.createElement('canvas');v.width=300;v.height=420;const k=Math.max(300/im.width,420/im.height);v.getContext('2d').drawImage(im,(300-im.width*k)/2,(420-im.height*k)/2,im.width*k,im.height*k);PH[$('pc').value]=v.toDataURL('image/jpeg',.8);try{localStorage.setItem('gvp',JSON.stringify(PH));$('pm').textContent='Photo saved.'}catch(x){$('pm').textContent='Storage is full, so this photo only lasts until you close the page.'}URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+const COL=['#8a8a99','#3b9ef5','#b45cf0','#f29b25','#e8375f'];
+const pack=()=>`<div class="pack" style="--c:${['#2f8cff','#d9813f','#9fb8d8','#e8b21e','#d12f7a'][cur]}"><span>GRAIL<br>VAULT</span><i>â—†</i><small>${P[cur][0].toUpperCase()} PACK</small></div>`;
+function draw(){
+ const n=+$('qty').value,cost=price(cur)*n,v=S.prices.filter((x,k)=>pct(cur,C[k][2])&&inPack(cur,k,C[k][2]));
+ $('bal').textContent=money(S.bal);
+ if($('pk').dataset.i!=cur){$('pk').innerHTML=pack();$('pk').dataset.i=cur}
+ $('pn').textContent=P[cur][0]+' Pack';$('qt').textContent=n+'x';
+ $('mm').textContent=v.length?`Min pull ${money(Math.min(...v))} Â· Max pull ${money(Math.max(...v))}`:'No odds set';
+ $('odds').textContent='âœ¨ Odds: '+MODES[(S.mode||[])[cur]||0];
+ $('quick').textContent=quick?'âš¡ Quick: on':'âš¡ Quick: off';
+ $('buy').textContent='Buy for '+money(cost);$('buy').disabled=S.bal<cost||!v.length;
+ $('vh').textContent=`${S.vault.length} cards Â· ${money(sum(S.vault.map(i=>S.prices[i])))}`;
+ $('vault').innerHTML=S.vault.map((c,k)=>`<div class="box t${C[c][2]}"><b>${C[c][0]}</b><small>${C[c][1]}</small><a style="color:var(--acc)" target="_blank" rel="noopener" href="https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(C[c][0]+' '+C[c][1])}">See the real card â†—</a><button data-sell="${k}">Sell ${money(S.prices[c])}</button></div>`).reverse().join('');
+ $('sellall').disabled=!S.vault.length;
+ S.seen=[...new Set([...(S.seen||[]),...S.vault])];$('bh').textContent=`ðŸ“– Collection book ${S.seen.length}/${C.length}`;
+ $('book').innerHTML=C.map((c,i)=>S.seen.includes(i)?`<div class="box t${c[2]}"><b>âœ… ${c[0]}</b><small>${c[1]}</small></div>`:`<div class="box"><b>â”</b><small>${T[c[2]]}</small></div>`).join('');
+}
+function rates(){const i=+$('sel').value;$('rates').innerHTML=T.map((n,t)=>`<label>${n} (weight)<input type="number" min="0" step="any" data-rate="${t}" value="${+base(i,t).toFixed(3)}"></label>`).join('')+'<small>Weights are turned into percentages automatically.</small><p id="info"></p>';info()}
+function prices(){$('prices').innerHTML=C.map((c,i)=>`<label><span>${c[0]} <small>${c[1]}${c[4]?' Â· est.':''}</small></span><input type="number" min="0" data-price="${i}" value="${+(S.prices[i]*FX).toFixed(2)}"></label>`).join('')}
+function info(){const i=+$('sel').value;$('info').textContent=T.map((n,t)=>n+' '+(+pct(i,t).toFixed(3))+'%').join(' Â· ')+` Â· average return ${money(ev(i))} on a ${money(price(i))} pack`}
+function roll(){let r=Math.random()*100,t=0;while(t<4&&(r-=pct(cur,t))>=0)t++;while(!pct(cur,t))t--;const a=C.map((c,k)=>k).filter(k=>inPack(cur,k,t));return a[Math.random()*a.length|0]}
+let run=0,ac;
+function beep(f,d=.05,v=.04){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function sparks(x,y,col,n){for(let i=0;i<Math.min(n,24);i++){const d=document.createElement('div'),a=Math.random()*6.3,r=40+Math.random()*130;d.className='spark';d.style.cssText=`left:${x}px;top:${y}px;background:${col};--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px`;$('ov').append(d);setTimeout(()=>d.remove(),1000)}}
+function buy(){
+ const n=+$('qty').value,cost=price(cur)*n;if(S.bal<cost)return;
+ const got=Array.from({length:n},roll);S.bal-=cost;S.vault.push(...got);save();draw();
+ if(quick)return reels(got,true);
+ const ov=$('ov');ov.hidden=false;
+ ov.innerHTML=`<h2>${n>1?'Opening '+n+' packs':'Your pack'}</h2><div class="rip" id="rip" style="--c:${COL[cur]}"><div class="beam"></div><div class="inside" id="inside">â—†</div><div class="body">${pack()}</div><div class="lid">${pack()}</div><div class="cut" id="cut"></div></div><b>Swipe across the top to rip âžœ</b><button id="tap">Rip it for me</button>`;
+ const el=$('rip');let x0=null,far=0,done=false;
+ const go=()=>{if(done)return;done=true;el.classList.add('open');beep(90,.5,.2);const r=el.getBoundingClientRect();sparks(r.left+120,r.top+70,'#ffe98a',40);setTimeout(()=>reels(got),1800)};
+ const set=q=>{if(done)return;if(q>far+.04){far=q;const r=el.getBoundingClientRect();sparks(r.left+240*q,r.top+70,'#ffe98a',2);beep(150+q*500)}$('cut').style.width=far*100+'%';$('inside').style.transform=`translateY(${-far*60}px)`;el.querySelector('.lid').style.transform=`rotate(${-far*6}deg)`;if(far>.75)go()};
+ el.onpointerdown=e=>{x0=e.clientX;el.setPointerCapture(e.pointerId)};
+ el.onpointermove=e=>{if(x0!==null)set(Math.min(1,Math.abs(e.clientX-x0)/220))};
+ el.onpointerup=el.onpointercancel=()=>x0=null;
+ $('tap').onclick=()=>{let q=0;const t=setInterval(()=>{set(q+=.08);if(done)clearInterval(t)},35)};
+}
+function reels(got,instant){
+ const ov=$('ov'),id=++run,n=got.length;ov.hidden=false;
+ ov.innerHTML=`<h2>${n} ${n>1?'packs':'pack'} opening</h2><div class="reels ${n==1?'one':n<5?'two':''}">${got.map(()=>'<div class="c3"></div>').join('')}</div><div id="end"><button id="skip">Skip</button></div>`;
+ const els=[...ov.querySelectorAll('.c3')];let left=n,skip=instant;
+ $('skip').onclick=()=>skip=true;
+ els.forEach((el,i)=>{
+  const c=got[i],t=TR(c),turns=8+i,D=2800+i*380+(t>2?900:0),start=performance.now();let last=-1;
+  (function frame(now){
+   if(id!=run)return;
+   const p=skip?1:Math.max(0,Math.min(1,(now-start)/D)),a=turns*360*(1-Math.pow(1-p,3)),h=Math.floor((a+90)/180);
+   if(p<1){
+    if(h!=last){last=h;const k=((t+h-turns*2)%5+5)%5;el.style.setProperty('--c',COL[k]);el.innerHTML=`<div class="art">â—†</div><b>${T[k]}</b>`;if(i==0)beep(300+k*120)}
+    el.style.transform=`rotateY(${(a+90)%180-90}deg)`;return requestAnimationFrame(frame)}
+   el.style.transform='';el.style.setProperty('--c',COL[t]);
+   el.innerHTML=face(c);el.classList.add('t'+t);
+   el.classList.add(t>2?'hot':'land');
+   const r=el.getBoundingClientRect();sparks(r.left+r.width/2,r.top+r.height/2,COL[t],6+t*12);
+   beep(440+t*180,.25+t*.15,.1);
+   if(t>1)ring(COL[t]);if(t>2){confetti();const f=document.createElement('div');f.className='flash';f.style.setProperty('--c',COL[t]);ov.append(f);setTimeout(()=>f.remove(),700);ov.classList.remove('shake');void ov.offsetWidth;ov.classList.add('shake')}
+   if(!--left)finish(got);
+  })(start);
+ });
+}
+function finish(got){
+ const total=sum(got.map(c=>S.prices[c]));
+ $('end').innerHTML=`<p><b>Total pulled: ${money(total)}</b></p><div class="row"><button id="keep">Keep</button><button id="sellnew">Sell for ${money(total)}</button><button id="again">Open again</button></div>`;
+ const close=()=>{$('ov').hidden=true;draw()},sell=()=>{S.vault.splice(-got.length);S.bal+=total;save()};
+ $('keep').onclick=close;
+ $('sellnew').onclick=()=>{sell();close()};
+ $('again').onclick=e=>{e.stopPropagation();if(S.bal<price(cur)*+$('qty').value){e.target.textContent='Not enough money';return}buy()};
+}
+const mini=c=>`<div class="c3 land t${TR(c)}" style="--c:${COL[TR(c)]}">${face(c)}</div>`;
+$('battle').onclick=()=>{
+ const cost=price(cur)*3,ov=$('ov'),id=++run;ov.hidden=false;
+ if(S.bal<cost){ov.innerHTML=`<h2>You need ${money(cost)}</h2><button id="x">Back</button>`;$('x').onclick=()=>ov.hidden=true;return}
+ const me=[roll(),roll(),roll()],bot=[roll(),roll(),roll()],val=a=>sum(a.map(c=>S.prices[c])),win=val(me)>=val(bot);
+ S.bal-=cost;S.vault.push(...(win?[...me,...bot]:[]));save();
+ ov.innerHTML=`<h2>âš”ï¸ ${P[cur][0]} Battle Â· ${money(cost)}</h2><div class="duel"><b id="a">ðŸ™‚ You</b><b id="b">ðŸ¤– Bot</b></div><div class="duel" id="d"></div><div id="res">Rippingâ€¦</div>`;
+ let k=0;const step=()=>{if(id!=run)return;
+  if(k<3){$('d').insertAdjacentHTML('beforeend',mini(me[k])+mini(bot[k]));k++;beep(300+k*150,.2,.1);$('a').textContent='ðŸ™‚ '+money(val(me.slice(0,k)));$('b').textContent='ðŸ¤– '+money(val(bot.slice(0,k)));$('res').scrollIntoView();return setTimeout(step,1100)}
+  $('res').innerHTML=`<h2>${win?'ðŸ† You win all 6 cards!':'ðŸ’€ The bot wins'}</h2><button id="x">Done</button>`;if(win){beep(880,.6,.1);sparks(innerWidth/2,innerHeight/2,'#ffd75e',24)}$('x').onclick=()=>{ov.hidden=true;draw()};$('x').scrollIntoView()};
+ setTimeout(step,700);
+};
+let streak=0;
+function hilo(a){
+ const ov=$('ov');ov.hidden=false;let b;do b=Math.random()*C.length|0;while(b==a||S.prices[b]==S.prices[a]);
+ ov.innerHTML=`<h2>ðŸ”¥ Streak ${streak}</h2><div class="duel">${mini(a)}<div class="c3" style="--c:#9b7bff"><b>${C[b][0]}</b><div class="art">â“</div><small>${C[b][1]}</small><b>Â£ ???</b></div></div><p>Is the second card worth more or less?</p><div class="row" id="g"><button id="hi">â¬†ï¸ Higher</button><button id="lo">â¬‡ï¸ Lower</button></div><button id="x">Quit</button>`;
+ const pick=up=>{const ok=(S.prices[b]>S.prices[a])==up;streak=ok?streak+1:0;const prize=Math.min(streak,10)*5/FX;if(ok){S.bal+=prize;save();draw()}beep(ok?880:150,.3,.1);
+  ov.querySelectorAll('.c3')[1].outerHTML=mini(b);$('g').innerHTML=`<b>${ok?'âœ… Correct! +'+money(prize):'âŒ Wrong, streak reset'}</b><button id="nx">Next</button>`;$('nx').onclick=e=>{e.stopPropagation();hilo(b)}};
+ $('hi').onclick=e=>{e.stopPropagation();pick(true)};$('lo').onclick=e=>{e.stopPropagation();pick(false)};$('x').onclick=()=>ov.hidden=true;
+}
+$('hilo').onclick=()=>{run++;hilo(Math.random()*C.length|0)};
+function ring(col){const d=document.createElement('div');d.className='ring';d.style.setProperty('--c',col);document.body.append(d);d.style.zIndex=20;setTimeout(()=>d.remove(),900)}
+function confetti(){for(let i=0;i<40;i++){const d=document.createElement('div');d.className='conf';d.style.cssText=`z-index:20;left:${Math.random()*100}%;background:${COL[i%5]};animation-delay:${Math.random()*.6}s`;document.body.append(d);setTimeout(()=>d.remove(),3000)}}
+function sheet(m){
+ const sh=$('sh');sh.hidden=false;
+ S.mode=S.mode||[0,0,0,0,0];const was=S.mode[cur];S.mode[cur]=m;
+ const rows=[4,3,2,1,0].filter(t=>pct(cur,t,m)>0).map(t=>{const v=S.prices.filter((x,k)=>inPack(cur,k,t)),q=pct(cur,t,m);return `<div class="row"><span><b style="color:${COL[t]}">${T[t]}</b> <small>${money(Math.min(...v))} - ${money(Math.max(...v))}</small></span><b>${+q.toFixed(q<1?3:1)}%</b></div><div class="bar" style="--c:${COL[t]}"><div style="width:${q}%"></div></div>`}).join('');
+ const cost=price(cur),back=ev(cur);S.mode[cur]=was;
+ const html=`<small>${P[cur][0]} Pack</small><h2 style="margin:4px 0">Estimated Pull Rates & Values</h2><div class="seg">${MODES.map((n,i)=>`<button data-m="${i}" class="${i==m?'on':''}">${n}</button>`).join('')}</div><p>Rarest first</p>${rows}<p>Price <b>${money(cost)}</b> Â· average return <b>${money(back)}</b></p><button class="go" id="apply">Apply ${MODES[m]}</button>`;
+ if(sh.firstChild)sh.firstChild.innerHTML=html;else sh.innerHTML=`<div class="sheet">${html}</div>`;
+ sh.onclick=e=>{e.stopPropagation();const d=e.target.dataset.m;
+  if(d!==undefined){beep(400+d*130,.12,.08);sheet(+d)}
+  else if(e.target.id=='apply'){S.mode[cur]=m;save();draw();sh.hidden=true;sh.innerHTML='';ring(COL[m]);beep(880,.3,.1)}
+  else if(e.target==sh){sh.hidden=true;sh.innerHTML=''}};
+}
+for(let i=0;i<14;i++){const d=document.createElement('i');d.className='star';d.style.cssText=`left:${Math.random()*100}%;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*9}s`;document.body.append(d)}
+function wallet(){
+ const sh=$('sh');let v='';sh.hidden=false;
+ sh.innerHTML=`<div class="sheet"><div class="row"><b>ðŸ’° Fake wallet</b><button data-w="x">âœ•</button></div><div class="amt" id="amt"></div><p id="wm" style="text-align:center"></p><div class="pad">${['1','2','3','4','5','6','7','8','9','.','0','âŒ«'].map(k=>`<button data-w="${k}">${k}</button>`).join('')}</div><div class="row"><button data-w="dep" style="flex:1">â¬‡ï¸ Deposit</button><button data-w="wd" style="flex:1">â¬†ï¸ Withdraw</button></div></div>`;
+ const show=msg=>{$('amt').textContent='Â£'+(v||'0');$('wm').textContent=msg||'Balance '+money(S.bal)};show();
+ const close=()=>{sh.hidden=true;sh.innerHTML=''};
+ sh.onclick=e=>{e.stopPropagation();const k=e.target.dataset.w;if(e.target==sh||k=='x')return close();if(!k)return;
+  if(k=='dep'||k=='wd'){const n=+v||0;if(!n)return show('Type an amount first');if(k=='wd'&&n>+(S.bal*FX).toFixed(2))return show('Not enough to withdraw');S.bal=Math.max(0,S.bal+(k=='dep'?n:-n)/FX);save();draw();v='';beep(k=='dep'?880:440,.25,.1);return show((k=='dep'?'Deposited':'Withdrew')+' Â£'+n.toFixed(2)+' Â· Balance '+money(S.bal))}
+  if(k=='âŒ«')v=v.slice(0,-1);else if(/^\d{0,7}(\.\d{0,2})?$/.test(v+k))v+=k;
+  beep(600,.04);show()};
+}
+const move=d=>{cur=(cur+d+P.length)%P.length;draw()};
+let sx=null;
+$('stage').onpointerdown=e=>sx=e.clientX;
+$('stage').onpointerup=e=>{if(sx!==null&&Math.abs(e.clientX-sx)>50)move(e.clientX<sx?1:-1);sx=null};
+const tab=n=>{document.querySelectorAll('[data-page]').forEach(x=>x.hidden=x.dataset.page!=n);document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab==n));scrollTo(0,0)};
+document.onclick=e=>{const d=e.target.dataset;
+ if(d.tab)return tab(d.tab);
+ if(d.sell){S.bal+=S.prices[S.vault.splice(+d.sell,1)[0]]}
+ else if(e.target.id=='sellall'){S.bal+=sum(S.vault.map(i=>S.prices[i]));S.vault=[]}
+ else if(e.target.id=='add')return wallet();
+ else if(e.target.id=='reset'){S=fresh();rates();prices()}
+ else if(e.target.id=='prev')move(-1);
+ else if(e.target.id=='next')move(1);
+ else if(e.target.id=='buy')return buy();
+ else if(e.target.id=='quick')quick=!quick;
+ else if(e.target.id=='odds')return sheet((S.mode||[])[cur]||0);
+ else return;
+ save();draw()};
+document.oninput=e=>{const d=e.target.dataset,v=Math.max(0,+e.target.value||0);
+ if(d.rate){const i=+$('sel').value;S.custom=S.custom||[];if(!S.custom[i]){S.rates[i]=T.map((n,t)=>+base(i,t).toFixed(3));S.custom[i]=1}S.rates[i][d.rate]=v;info()}else if(d.price)S.prices[d.price]=v/FX;else if(e.target.id!='qty')return;save();draw()};
+$('qty').oninput=draw;
+$('sel').innerHTML=P.map((p,i)=>`<option value="${i}">${p[0]} pack</option>`).join('');
+$('sel').onchange=rates;rates();prices();draw();
+</script></body></html>
